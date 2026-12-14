@@ -7,6 +7,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -17,8 +19,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: release
-  cancel-in-progress: false
+  # A release created on GitHub fires both "tag pushed" and "release published"; build it once.
+  group: release-${{ github.event.release.tag_name || github.event.inputs.version || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   release:
@@ -40,8 +43,11 @@ jobs:
         id: v
         env:
           INPUT_VERSION: ${{ github.event.inputs.version }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then V="${INPUT_VERSION#v}"; else V="${GITHUB_REF_NAME#v}"; fi
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then V="${INPUT_VERSION#v}"
+          elif [ "${GITHUB_EVENT_NAME}" = "release" ]; then V="${RELEASE_TAG#v}"
+          else V="${GITHUB_REF_NAME#v}"; fi
           if ! [[ "$V" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             echo "::error::Version must look like 1.2.0 (got '$V')"; exit 1
           fi

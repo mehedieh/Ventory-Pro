@@ -54,6 +54,25 @@ jobs:
           echo "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%MZ)" >> "$GITHUB_ENV"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
+      - name: Cache Robolectric Android runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-14-10818077-i7
+
+      - name: Pre-fetch Robolectric Android runtime (with retries)
+        run: |
+          # Robolectric downloads this ~150 MB jar on first use; Maven Central sometimes refuses runners.
+          A=android-all-instrumented; V=14-robolectric-10818077-i7
+          D="$HOME/.m2/repository/org/robolectric/$A/$V"; mkdir -p "$D"
+          for f in "$A-$V.jar" "$A-$V.pom"; do
+            [ -s "$D/$f" ] && continue
+            for url in "https://repo1.maven.org/maven2" "https://repo.maven.apache.org/maven2"; do
+              curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o "$D/$f.part" "$url/org/robolectric/$A/$V/$f" && mv "$D/$f.part" "$D/$f" && break
+            done
+          done
+          ls -l "$D"
+
       - name: Unit tests (domain, licensing, backup, Room, UI smoke)
         run: ./gradlew --stacktrace testDebugUnitTest
 

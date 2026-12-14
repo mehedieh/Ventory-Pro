@@ -16,6 +16,8 @@ class PartyRepository @Inject constructor(private val db: VentoryDatabase) {
     private val dao get() = db.partyDao()
 
     fun observeCustomers() = dao.observeCustomers()
+    suspend fun supplier(id: Long) = dao.supplier(id)
+    suspend fun customer(id: Long) = dao.customer(id)
     fun observeSuppliers() = dao.observeSuppliers()
     fun observeCustomer(id: Long) = dao.observeCustomer(id)
     fun observeSupplier(id: Long) = dao.observeSupplier(id)

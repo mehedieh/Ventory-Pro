@@ -55,6 +55,7 @@ class ProductRepository @Inject constructor(
     fun observeTotals() = dao.observeTotals()
     fun observeAttention() = dao.observeAttention()
     suspend fun findByBarcode(code: String) = dao.findByBarcode(code.trim())
+    suspend fun categoryName(id: Long): String? = db.categoryDao().get(id)?.name
 
     suspend fun create(input: ProductInput, openingQtyMilli: Long = 0): Long {
         validate(input, openingQtyMilli)

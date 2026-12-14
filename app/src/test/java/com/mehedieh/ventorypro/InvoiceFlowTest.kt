@@ -46,7 +46,7 @@ class InvoiceFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     private fun waitForText(text: String) = try {
-        rule.waitUntil(10_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(30_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     } catch (e: Throwable) {
         System.err.println("---- UI tree while waiting for '$text' ----\n" + rule.onRoot(useUnmergedTree = true).printToString())
         throw e

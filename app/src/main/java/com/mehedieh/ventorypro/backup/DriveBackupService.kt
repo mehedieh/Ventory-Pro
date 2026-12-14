@@ -94,7 +94,7 @@ class DriveBackupService @Inject constructor(@ApplicationContext private val con
     }
 
     private fun authError(e: ApiException) = when (e.statusCode) {
-        10 -> "Google sign-in is not configured for this build (OAuth client / SHA-1 missing). See BACKUP_AND_RESTORE.md."
+        8, 10 -> "Google sign-in is not configured for this build (OAuth client / SHA-1 missing). See BACKUP_AND_RESTORE.md."
         7 -> "Network error while contacting Google."
         16 -> "Google sign-in was cancelled."
         else -> "Google authorization failed (code ${e.statusCode})."

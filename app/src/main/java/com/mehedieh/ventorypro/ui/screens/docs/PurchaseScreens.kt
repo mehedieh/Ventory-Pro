@@ -245,14 +245,14 @@ fun PurchaseDetailScreen(onBack: () -> Unit, vm: PurchaseDetailViewModel = hiltV
                 }
             }
             item { SectionTitle("Items") }
-            items(items, key = { it.id }) { i ->
+            items(items, key = { "item-${it.id}" }) { i ->
                 ListRow(i.productName, "${Qty.format(i.qtyMilli)} ${i.unit} × ${money(i.unitCost)} (landed ${money(i.landedUnitCost)})" +
                     if (i.returnedQtyMilli > 0) " · ${Qty.format(i.returnedQtyMilli)} returned" else "",
                     trailing = { Text(money(i.lineTotal), style = MaterialTheme.typography.titleSmall, color = c.text) })
             }
             if (payments.isNotEmpty()) {
                 item { SectionTitle("Payments") }
-                items(payments, key = { it.id }) { pm ->
+                items(payments, key = { "pay-${it.id}" }) { pm ->
                     ListRow(if (pm.amount < 0) "Refund from supplier" else "Payment", "${date(pm.date)} · ${pm.method}",
                         trailing = { Text(money(pm.amount), style = MaterialTheme.typography.titleSmall, color = if (pm.amount < 0) c.success else c.text) })
                 }

@@ -123,7 +123,7 @@ fun SalesListScreen(navigate: (String) -> Unit, onBack: () -> Unit, vm: SalesLis
             }
             else -> {
                 val active = list.filter { it.status == DocStatus.ACTIVE }
-                Text("${active.size} invoices · ${money(active.sumOf { it.total - it.returnedAmount })}", style = MaterialTheme.typography.labelMedium,
+                Text("${active.size} invoice${if (active.size == 1) "" else "s"} · ${money(active.sumOf { it.total - it.returnedAmount })}", style = MaterialTheme.typography.labelMedium,
                     color = V.colors.muted, modifier = Modifier.padding(horizontal = 20.dp))
                 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(list, key = { it.id }) { s -> SaleRow(s) { navigate(Routes.sale(s.id)) } }
@@ -319,14 +319,14 @@ fun SaleDetailScreen(onBack: () -> Unit, vm: SaleDetailViewModel = hiltViewModel
                 }
             }
             item { SectionTitle("Items") }
-            items(items, key = { it.id }) { i ->
+            items(items, key = { "item-${it.id}" }) { i ->
                 ListRow(i.productName, "${Qty.format(i.qtyMilli)} ${i.unit} × ${money(i.unitPrice)}" +
                     if (i.returnedQtyMilli > 0) " · ${Qty.format(i.returnedQtyMilli)} returned" else "",
                     trailing = { Text(money(i.lineTotal), style = MaterialTheme.typography.titleSmall, color = c.text) })
             }
             if (payments.isNotEmpty()) {
                 item { SectionTitle("Payments") }
-                items(payments, key = { it.id }) { p ->
+                items(payments, key = { "pay-${it.id}" }) { p ->
                     ListRow(if (p.amount < 0) "Refund" else "Payment", "${date(p.date)} · ${p.method}${if (p.note.isNotBlank()) " · ${p.note}" else ""}",
                         trailing = { Text(money(p.amount), style = MaterialTheme.typography.titleSmall, color = if (p.amount < 0) c.danger else c.success) })
                 }

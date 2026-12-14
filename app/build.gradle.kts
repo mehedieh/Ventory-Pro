@@ -84,6 +84,8 @@ android {
             // Optional mirror for Robolectric's runtime jars (e.g. when Maven Central rate-limits).
             System.getenv("ROBOLECTRIC_REPO_URL")?.let { test.systemProperty("robolectric.dependency.repo.url", it) }
             test.maxHeapSize = "2g"
+            // Each class gets a fresh JVM so app singletons (DataStore, onboarding state) never leak between UI tests.
+            test.forkEvery = 1
         }
     }
     packaging {

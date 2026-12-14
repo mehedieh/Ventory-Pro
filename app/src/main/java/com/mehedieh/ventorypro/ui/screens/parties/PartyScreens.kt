@@ -185,14 +185,14 @@ fun PartyDetailScreen(navigate: (String) -> Unit, onBack: () -> Unit, vm: PartyD
                     TotalRow("Outstanding", money(due), bold = true, color = if (due > 0) V.colors.danger else V.colors.success)
                     if (p.phone.isNotBlank()) {
                         Spacer(Modifier.height(10.dp))
-                        VButton("Call ${p.phone}", { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${p.phone}"))) },
+                        VButton("Call ${p.phone}", { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${p.phone}"))) } },
                             Modifier.fillMaxWidth(), icon = Icons.Rounded.Call, height = 44.dp)
                     }
                 }
             }
             item { SectionTitle(if (customer) "Sales history" else "Purchase history") }
-            if (customer) items(sales, key = { it.id }) { s -> SaleRow(s) { navigate(Routes.sale(s.id)) } }
-            else items(purchases, key = { it.id }) { d ->
+            if (customer) items(sales, key = { "sale-${it.id}" }) { s -> SaleRow(s) { navigate(Routes.sale(s.id)) } }
+            else items(purchases, key = { "pur-${it.id}" }) { d ->
                 ListRow(d.refNo, date(d.date), onClick = { navigate(Routes.purchase(d.id)) }, trailing = {
                     Column(horizontalAlignment = Alignment.End) {
                         Text(money(d.total), style = MaterialTheme.typography.titleSmall, color = V.colors.text)

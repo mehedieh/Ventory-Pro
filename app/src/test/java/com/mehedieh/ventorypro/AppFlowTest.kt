@@ -71,7 +71,7 @@ class AppFlowTest {
 
         // Back to inventory: the new product is listed with its status
         rule.onNodeWithContentDescription("Back").performClick()
-        waitForText("1 products")
+        waitForText("1 product")
         rule.onNodeWithText("Wireless Bluetooth Headphone").assertExists()
         rule.onNodeWithText("In Stock", useUnmergedTree = true).assertExists()
     }

@@ -3,12 +3,11 @@ name: Android Build
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write   # needed only to publish a GitHub Release on version tags
+  contents: read   # releases are published by release.yml
 
 concurrency:
   group: android-${{ github.ref }}
@@ -49,11 +48,7 @@ jobs:
       - name: Compute version
         id: version
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            NAME="${GITHUB_REF#refs/tags/v}"
-          else
-            NAME="1.0.${GITHUB_RUN_NUMBER}"
-          fi
+          NAME="1.1.${GITHUB_RUN_NUMBER}-dev"
           echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%MZ)" >> "$GITHUB_ENV"
@@ -117,13 +112,3 @@ jobs:
           name: VentoryPro-${{ steps.version.outputs.name }}
           path: dist/
           retention-days: 30
-
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_KEYSTORE == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Ventory Pro ${{ steps.version.outputs.name }}
-          body_path: dist/build-info.txt
-          files: |
-            dist/VentoryPro-${{ steps.version.outputs.name }}.apk
-            dist/build-info.txt

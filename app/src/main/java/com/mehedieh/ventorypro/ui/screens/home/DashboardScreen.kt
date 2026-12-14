@@ -165,7 +165,7 @@ fun DashboardScreen(navigate: (String) -> Unit, vm: DashboardViewModel = hiltVie
                 }
                 val sum = s.summary
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MiniStat(Modifier.weight(1f), "Sales", money(sum?.pnl?.netRevenue ?: 0, true), "${sum?.sales?.count ?: 0} invoices") { navigate(Routes.SALES) }
+                    MiniStat(Modifier.weight(1f), "Sales", money(sum?.pnl?.netRevenue ?: 0, true), (sum?.sales?.count ?: 0).let { n -> "$n invoice${if (n == 1) "" else "s"}" }) { navigate(Routes.SALES) }
                     MiniStat(Modifier.weight(1f), "Purchases", money(sum?.purchases ?: 0, true), "Stock bought") { navigate(Routes.PURCHASES) }
                 }
                 Spacer(Modifier.height(12.dp))

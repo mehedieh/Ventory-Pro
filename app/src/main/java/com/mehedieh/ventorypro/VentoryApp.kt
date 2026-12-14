@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.mehedieh.ventorypro.backup.RestoreJournal
+import com.mehedieh.ventorypro.core.CrashLog
 import com.mehedieh.ventorypro.notify.StockNotifier
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -17,6 +18,7 @@ class VentoryApp : Application(), Configuration.Provider {
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
+        CrashLog.install(this)
         // Finish or roll back an interrupted restore before anything opens the database.
         RestoreJournal(this).recover()
         super.onCreate()

@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,6 +86,8 @@ fun AppNav(main: MainViewModel) {
     val pendingRoute by main.pendingRoute.collectAsStateWithLifecycle()
     LaunchedEffect(pendingLicense) { if (pendingLicense != null && route != Routes.PREMIUM) nav.navigate(Routes.PREMIUM) }
     LaunchedEffect(pendingRoute) { pendingRoute?.let { nav.navigate(it); main.pendingRoute.value = null } }
+
+    CrashReportPrompt()
 
     Scaffold(
         containerColor = V.colors.bg,
@@ -152,4 +155,31 @@ private fun BottomBar(nav: NavHostController, route: String?) {
             }
         }
     }
+}
+
+/** After an unexpected close, offer to share the saved crash report with the developer. */
+@Composable
+private fun CrashReportPrompt() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.mehedieh.ventorypro.core.CrashLog.pending(ctx)) }
+    val text = report ?: return
+    val dismiss = { com.mehedieh.ventorypro.core.CrashLog.clear(ctx); report = null }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = dismiss,
+        containerColor = V.colors.card,
+        title = { androidx.compose.material3.Text("Ventory Pro closed unexpectedly") },
+        text = { androidx.compose.material3.Text("Sorry about that. Your data is safe. You can send the error report to the developer so it can be fixed. It contains only the error, app version and phone model.") },
+        confirmButton = {
+            androidx.compose.material3.TextButton({
+                runCatching {
+                    ctx.startActivity(android.content.Intent.createChooser(
+                        android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_SUBJECT, "Ventory Pro crash report")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, text), "Send crash report"))
+                }
+                dismiss()
+            }) { androidx.compose.material3.Text("Send report", color = V.colors.brandDeep) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(dismiss) { androidx.compose.material3.Text("Dismiss", color = V.colors.muted) } },
+    )
 }

@@ -1,0 +1,146 @@
+name: Release
+
+# Publishes a GitHub Release with the signed APK.
+#   • Push a tag:        git tag v1.2.0 && git push origin v1.2.0
+#   • Or from the phone: Actions → Release → Run workflow → enter 1.2.0
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 1.2.0 (creates tag v1.2.0 on the selected branch)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build signed APK and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ACTIVATION_CONTACT: ${{ vars.ACTIVATION_CONTACT }}
+      # SHA-1 of the release certificate registered in Google Cloud (Drive backup) — the build must match it.
+      EXPECTED_CERT_SHA1: 9C:11:0A:6D:BA:30:A3:0D:17:68:61:45:5D:53:4E:D1:B0:23:D8:DD
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out version
+        id: v
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then V="${INPUT_VERSION#v}"; else V="${GITHUB_REF_NAME#v}"; fi
+          if ! [[ "$V" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Version must look like 1.2.0 (got '$V')"; exit 1
+          fi
+          CODE=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
+          TAG="v$V"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists. Choose a new version number."; exit 1
+          fi
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG (versionCode $CODE)"
+
+      - name: Check signing secrets
+        env:
+          KS: ${{ secrets.VENTORY_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.VENTORY_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.VENTORY_KEY_ALIAS }}
+          KP: ${{ secrets.VENTORY_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KS" ]  || missing="$missing VENTORY_KEYSTORE_BASE64"
+          [ -n "$KSP" ] || missing="$missing VENTORY_KEYSTORE_PASSWORD"
+          [ -n "$KA" ]  || missing="$missing VENTORY_KEY_ALIAS"
+          [ -n "$KP" ]  || missing="$missing VENTORY_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. Add them in Settings → Secrets and variables → Actions (values are in GITHUB_SECRETS.txt), then run this workflow again."
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Use preinstalled Android SDK
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --stacktrace testDebugUnitTest
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.VENTORY_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "VENTORY_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          VENTORY_KEYSTORE_PASSWORD: ${{ secrets.VENTORY_KEYSTORE_PASSWORD }}
+          VENTORY_KEY_ALIAS: ${{ secrets.VENTORY_KEY_ALIAS }}
+          VENTORY_KEY_PASSWORD: ${{ secrets.VENTORY_KEY_PASSWORD }}
+        run: ./gradlew --stacktrace assembleRelease
+
+      - name: Verify APK signature
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          GOT=$(grep -m1 'SHA-1 digest' "$RUNNER_TEMP/certs.txt" | awk '{print toupper($NF)}' | sed 's/../&:/g; s/:$//')
+          if [ "$GOT" != "$EXPECTED_CERT_SHA1" ]; then
+            echo "::error::APK is signed with $GOT, expected $EXPECTED_CERT_SHA1. Updates and Google Drive backup would break."; exit 1
+          fi
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Prepare files and notes
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/VentoryPro-${VERSION_NAME}.apk"
+          SHA=$(cd dist && sha256sum "VentoryPro-${VERSION_NAME}.apk")
+          # Release notes = this version's section of CHANGELOG.md
+          awk -v v="$VERSION_NAME" '
+            $0 ~ "^## "v"([ (]|$)" {on=1; next}
+            on && /^## / {exit}
+            on {print}' CHANGELOG.md > dist/notes.md
+          [ -s dist/notes.md ] || echo "Ventory Pro ${VERSION_NAME}" > dist/notes.md
+          {
+            echo
+            echo "### Install"
+            echo "Download **VentoryPro-${VERSION_NAME}.apk** below and open it on your Android phone (Android 8.0+). It updates an existing installation and keeps your data."
+            echo
+            echo "SHA-256: \`${SHA%% *}\`"
+          } >> dist/notes.md
+          cat dist/notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "dist/VentoryPro-${VERSION_NAME}.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Ventory Pro ${VERSION_NAME}" \
+            --notes-file dist/notes.md \
+            --latest

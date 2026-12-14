@@ -133,7 +133,7 @@ fun InventoryScreen(navigate: (String) -> Unit, vm: InventoryViewModel = hiltVie
         }
         ChipRow(StockFilter.entries, filter, { it.label }, { vm.filter.value = it }, leading = { SearchCircle { searching = !searching } })
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${items?.size ?: 0} products", style = MaterialTheme.typography.labelMedium, color = V.colors.muted, modifier = Modifier.weight(1f))
+            Text((items?.size ?: 0).let { n -> "$n product${if (n == 1) "" else "s"}" }, style = MaterialTheme.typography.labelMedium, color = V.colors.muted, modifier = Modifier.weight(1f))
             if (categories.isNotEmpty()) {
                 var catOpen by remember { mutableStateOf(false) }
                 Box {

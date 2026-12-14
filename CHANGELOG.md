@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+### Fixed
+- The app no longer closes when you open an invoice or purchase that has a payment, or right after saving a new sale. Item and payment rows shared the same list keys.
+- The customer "Call" button no longer crashes on devices without a phone app.
+
+### Added
+- Crash report: if the app ever closes unexpectedly, the next launch offers to send the error report to the developer. Nothing is sent automatically, and it contains no business data.
+- Automatic releases: every version tag builds a signed APK, checks its signature and publishes it on GitHub Releases.
+
+### Changed
+- Correct singular wording ("1 invoice", "1 product").
+
 ## 1.0.0 (initial release)
 ### Added
 - Offline inventory: products with images, categories, SKU/barcode (unique), units, prices, low-stock thresholds, search/filter/sort, barcode scanning.

@@ -2,9 +2,11 @@
 
 ## GitHub Actions (recommended)
 
-Workflow: `.github/workflows/android-build.yml`. Triggers: push to `main`, pull requests, `v*` tags, and manual **Run workflow**.
+Workflows: `.github/workflows/android-build.yml` (tests + APKs on every push to `main` and pull requests) and `.github/workflows/release.yml` (signed APK published to GitHub Releases).
 
-Steps: Gradle wrapper validation → JDK 17 + Android SDK → **unit tests** (domain maths, licensing, backup format, Room repositories, Compose UI smoke test) → debug APK → signed release APK (if secrets exist) → artifacts + `build-info.txt` → GitHub Release for `v*` tags.
+**Publishing a release:** push a tag (`git tag v1.2.0 && git push origin v1.2.0`) or open **Actions → Release → Run workflow** and enter the version (e.g. `1.2.0`). The workflow runs the tests, builds and signs the APK, checks the certificate matches the Google Drive key, and publishes the release with the matching CHANGELOG section as notes. Add a `## 1.2.0` section to `CHANGELOG.md` first. versionCode = major×10000 + minor×100 + patch.
+
+Steps: Gradle wrapper validation → JDK 17 + Android SDK → **unit tests** (domain maths, licensing, backup format, Room repositories, Compose UI smoke test) → debug APK → signed release APK (if secrets exist) → artifacts + `build-info.txt`.
 
 ### Trigger a build
 * Push any commit to `main`, **or**

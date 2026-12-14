@@ -59,7 +59,7 @@ import com.mehedieh.ventorypro.domain.Costing
 import com.mehedieh.ventorypro.ui.BaseViewModel
 import com.mehedieh.ventorypro.ui.CollectMessages
 import com.mehedieh.ventorypro.ui.components.BtnStyle
-import com.mehedieh.ventorypro.ui.components.ChipRow
+import com.mehedieh.ventorypro.ui.components.SimpleChipRow
 import com.mehedieh.ventorypro.ui.components.ConfirmDialog
 import com.mehedieh.ventorypro.ui.components.IconBubble
 import com.mehedieh.ventorypro.ui.components.KeyValue
@@ -235,7 +235,7 @@ fun AdjustDialog(initial: AdjustKind, symbol: String, onDismiss: () -> Unit, onC
         title = { Text(kind.label, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column {
-                ChipRow(AdjustKind.entries, kind, { it.label }, { kind = it }, Modifier.padding(bottom = 4.dp))
+                SimpleChipRow(AdjustKind.entries, kind, { it.label }, { kind = it }, Modifier.padding(bottom = 4.dp))
                 VTextField(qty, { qty = it }, label = if (kind == AdjustKind.COUNT) "Counted quantity on hand" else "Quantity", keyboard = KeyboardType.Decimal)
                 if (kind == AdjustKind.ADD) VTextField(cost, { cost = it }, label = "Unit cost (optional)", placeholder = "${symbol} current average", keyboard = KeyboardType.Decimal)
                 VTextField(note, { note = it }, label = "Note (optional)", placeholder = when (kind) {

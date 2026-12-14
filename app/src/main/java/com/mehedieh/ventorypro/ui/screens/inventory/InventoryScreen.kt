@@ -99,7 +99,7 @@ class InventoryViewModel @Inject constructor(private val repo: ProductRepository
     val categoryId = MutableStateFlow<Long?>(null)
     val categories = repo.observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val items: StateFlow<List<ProductListItem>?> = combine(query.debounce(200), filter, sort, categoryId) { q, f, s, c -> listOf(q, f, s, c) }
+    val items: StateFlow<List<ProductListItem>?> = combine(query.debounce { if (it.isEmpty()) 0L else 200L }, filter, sort, categoryId) { q, f, s, c -> listOf(q, f, s, c) }
         .flatMapLatest { (q, f, s, c) -> repo.observeList(q as String, (f as StockFilter).code, (s as SortBy).code, c as Long?) }
         .map<List<ProductListItem>, List<ProductListItem>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)

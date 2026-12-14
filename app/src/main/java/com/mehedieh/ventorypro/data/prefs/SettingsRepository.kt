@@ -65,6 +65,11 @@ data class AppSettings(
     val lastLocalBackupAt: Long = 0,
     val lastDriveBackupAt: Long = 0,
     val driveAccount: String = "",
+    /** POS receipt paper width in millimetres: 58 or 80. */
+    val receiptWidthMm: Int = 58,
+    val receiptFooter: String = "Thank you! Please come again.",
+    /** Open the print dialog with a POS receipt right after a new sale is saved. */
+    val autoPrintReceipt: Boolean = false,
 ) {
     val currency: Currency get() = CURRENCIES.firstOrNull { it.code == currencyCode } ?: CURRENCIES[0]
     val themeMode: ThemeMode get() = runCatching { ThemeMode.valueOf(theme) }.getOrDefault(ThemeMode.SYSTEM)
@@ -96,6 +101,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val lastLocalBackup = longPreferencesKey("last_local_backup")
         val lastDriveBackup = longPreferencesKey("last_drive_backup")
         val driveAccount = stringPreferencesKey("drive_account")
+        val receiptWidth = intPreferencesKey("receipt_width_mm")
+        val receiptFooter = stringPreferencesKey("receipt_footer")
+        val autoPrint = booleanPreferencesKey("auto_print_receipt")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -121,6 +129,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
             lastLocalBackupAt = p[K.lastLocalBackup] ?: d.lastLocalBackupAt,
             lastDriveBackupAt = p[K.lastDriveBackup] ?: d.lastDriveBackupAt,
             driveAccount = p[K.driveAccount] ?: d.driveAccount,
+            receiptWidthMm = p[K.receiptWidth] ?: d.receiptWidthMm,
+            receiptFooter = p[K.receiptFooter] ?: d.receiptFooter,
+            autoPrintReceipt = p[K.autoPrint] ?: d.autoPrintReceipt,
         )
     }
 
@@ -145,6 +156,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
             p[K.purchasePrefix] ?: d.purchasePrefix, p[K.lowStockNotif] ?: d.lowStockNotifications,
             p[K.lastLocalBackup] ?: d.lastLocalBackupAt, p[K.lastDriveBackup] ?: d.lastDriveBackupAt,
             p[K.driveAccount] ?: d.driveAccount,
+            p[K.receiptWidth] ?: d.receiptWidthMm, p[K.receiptFooter] ?: d.receiptFooter, p[K.autoPrint] ?: d.autoPrintReceipt,
         )
     }
 
@@ -169,6 +181,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         p[K.lastLocalBackup] = s.lastLocalBackupAt
         p[K.lastDriveBackup] = s.lastDriveBackupAt
         p[K.driveAccount] = s.driveAccount
+        p[K.receiptWidth] = s.receiptWidthMm
+        p[K.receiptFooter] = s.receiptFooter
+        p[K.autoPrint] = s.autoPrintReceipt
     }
 
     /** Settings included in backups (device-specific backup/Drive state excluded). */

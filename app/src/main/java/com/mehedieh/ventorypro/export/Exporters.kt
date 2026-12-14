@@ -63,6 +63,12 @@ class ExportService @Inject constructor(@ApplicationContext private val context:
         f
     }
 
+    suspend fun receipt(sale: SaleEntity, items: List<SaleItemEntity>, s: AppSettings): File = withContext(Dispatchers.IO) {
+        val f = File(dir, "Receipt-${sale.invoiceNo}.pdf")
+        ReceiptWriter(s).write(sale, items, f)
+        f
+    }
+
     fun shareIntent(file: File, mime: String): Intent {
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
         return Intent.createChooser(

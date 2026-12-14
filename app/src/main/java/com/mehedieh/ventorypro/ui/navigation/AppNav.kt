@@ -109,8 +109,8 @@ fun AppNav(main: MainViewModel) {
                 })
             }
             composable(Routes.SALES) { SalesListScreen(go, back) }
-            composable(Routes.SALE_NEW) { SaleEditorScreen(back, onSaved = { id -> nav.navigate(Routes.sale(id)) { popUpTo(Routes.SALE_NEW) { inclusive = true } } }) }
-            composable(Routes.SALE) { SaleDetailScreen(back) }
+            composable(Routes.SALE_NEW) { SaleEditorScreen(back, onSaved = { id -> nav.navigate(Routes.sale(id, print = true)) { popUpTo(Routes.SALE_NEW) { inclusive = true } } }) }
+            composable(Routes.SALE, listOf(navArgument("print") { type = NavType.StringType; nullable = true; defaultValue = null })) { SaleDetailScreen(back) }
             composable(Routes.PURCHASES) { PurchaseListScreen(go, back) }
             composable(Routes.PURCHASE_NEW) { PurchaseEditorScreen(back, onSaved = { id -> nav.navigate(Routes.purchase(id)) { popUpTo(Routes.PURCHASE_NEW) { inclusive = true } } }) }
             composable(Routes.PURCHASE) { PurchaseDetailScreen(back) }

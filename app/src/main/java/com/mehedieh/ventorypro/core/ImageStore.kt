@@ -49,5 +49,15 @@ class ImageStore @Inject constructor(@ApplicationContext private val context: Co
         name
     }
 
+    /** Temporary file the camera app writes a new photo into (shared through FileProvider). */
+    fun newCameraUri(): Uri {
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        dir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 86_400_000) it.delete() }
+        val f = File(dir, "photo-${System.currentTimeMillis()}.jpg")
+        return androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
+    }
+
+    fun clearCameraTemp() { File(context.cacheDir, "camera").listFiles()?.forEach { it.delete() } }
+
     fun delete(name: String?) { name?.let { File(dir, it).delete() } }
 }

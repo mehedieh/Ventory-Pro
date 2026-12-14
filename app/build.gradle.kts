@@ -41,6 +41,8 @@ android {
         buildConfigField("String", "LICENSE_PUBLIC_KEY", "\"$licensePublicKey\"")
         buildConfigField("String", "BUILD_TIME", "\"${System.getenv("BUILD_TIME") ?: "local"}\"")
         buildConfigField("String", "GIT_SHA", "\"${(System.getenv("GITHUB_SHA") ?: "local").take(7)}\"")
+        // Premium sales & support WhatsApp, international format without "+" (Bangladesh 01799453540).
+        buildConfigField("String", "SUPPORT_WHATSAPP", "\"${System.getenv("SUPPORT_WHATSAPP") ?: "8801799453540"}\"")
         buildConfigField("String", "ACTIVATION_CONTACT", "\"${System.getenv("ACTIVATION_CONTACT") ?: "https://www.instagram.com/mehedhk"}\"")
     }
 

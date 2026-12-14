@@ -2,6 +2,7 @@ package com.mehedieh.ventorypro.ui.screens.docs
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -277,6 +279,33 @@ class SaleDetailViewModel @Inject constructor(
         val f = export.invoice(s, repo.items(id), settings.current())
         context.startActivity(export.shareIntent(f, "application/pdf"))
     }
+
+    /** Opened right after saving a new sale (auto-print a receipt once, if enabled in Preferences). */
+    val openedAfterSave = handle.get<String>("print") == "1"
+    var autoPrintDone = false
+
+    /** POS receipt on 58/80 mm paper through Android printing. [activity] must be an Activity context. */
+    fun printReceipt(activity: Context) = launchSafe {
+        val s = sale.value ?: return@launchSafe
+        val st = settings.current()
+        val f = export.receipt(s, repo.items(id), st)
+        val media = com.mehedieh.ventorypro.export.Printing.receiptMedia(com.mehedieh.ventorypro.export.ReceiptWriter(st).widthMm,
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.mehedieh.ventorypro.export.Printing.pageHeightPt(f) })
+        com.mehedieh.ventorypro.export.Printing.print(activity, f, "Receipt ${s.invoiceNo}", media)
+    }
+
+    fun printA4(activity: Context) = launchSafe {
+        val s = sale.value ?: return@launchSafe
+        val f = export.invoice(s, repo.items(id), settings.current())
+        com.mehedieh.ventorypro.export.Printing.print(activity, f, "Invoice ${s.invoiceNo}", android.print.PrintAttributes.MediaSize.ISO_A4)
+    }
+
+    /** Receipt PDF to a printer app (e.g. RawBT) or chat. */
+    fun shareReceipt() = launchSafe {
+        val s = sale.value ?: return@launchSafe
+        val f = export.receipt(s, repo.items(id), settings.current())
+        context.startActivity(export.shareIntent(f, "application/pdf"))
+    }
 }
 
 @Composable
@@ -288,9 +317,30 @@ fun SaleDetailScreen(onBack: () -> Unit, vm: SaleDetailViewModel = hiltViewModel
     var cancel by remember { mutableStateOf(false) }
     var pay by remember { mutableStateOf(false) }
     var returning by remember { mutableStateOf(false) }
+    var printMenu by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val app = com.mehedieh.ventorypro.ui.components.LocalAppSettings.current
     val c = V.colors
+    LaunchedEffect(s != null) {
+        if (s != null && vm.openedAfterSave && !vm.autoPrintDone && app.autoPrintReceipt) { vm.autoPrintDone = true; vm.printReceipt(ctx) }
+    }
     Column(Modifier.fillMaxSize()) {
-        SubHeader(s?.invoiceNo ?: "Sale", onBack) { RoundIcon(Icons.Rounded.Share, "Share invoice PDF", vm::share) }
+        SubHeader(s?.invoiceNo ?: "Sale", onBack) {
+            Row {
+                Box {
+                    RoundIcon(Icons.Rounded.Print, "Print", { printMenu = true })
+                    androidx.compose.material3.DropdownMenu(printMenu, { printMenu = false }) {
+                        androidx.compose.material3.DropdownMenuItem({ Text("POS receipt (${if (app.receiptWidthMm >= 80) 80 else 58} mm)") }, { printMenu = false; vm.printReceipt(ctx) },
+                            leadingIcon = { androidx.compose.material3.Icon(Icons.Rounded.Print, null) })
+                        androidx.compose.material3.DropdownMenuItem({ Text("A4 invoice") }, { printMenu = false; vm.printA4(ctx) },
+                            leadingIcon = { androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.ReceiptLong, null) })
+                        androidx.compose.material3.DropdownMenuItem({ Text("Share POS receipt") }, { printMenu = false; vm.shareReceipt() },
+                            leadingIcon = { androidx.compose.material3.Icon(Icons.Rounded.Share, null) })
+                    }
+                }
+                RoundIcon(Icons.Rounded.Share, "Share invoice PDF", vm::share, Modifier.padding(start = 6.dp))
+            }
+        }
         val sale = s ?: run { Loading(); return@Column }
         val due = (sale.total - sale.returnedAmount - sale.paid).coerceAtLeast(0)
         val active = sale.status == DocStatus.ACTIVE

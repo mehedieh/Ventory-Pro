@@ -6,6 +6,9 @@
 - The customer "Call" button no longer crashes on devices without a phone app.
 
 ### Added
+- POS receipt printing: Print button on every invoice with POS receipt (58 mm or 80 mm thermal paper), A4 invoice, or Share POS receipt for printer apps such as RawBT. Preferences → Receipt printing sets paper width, footer message and optional auto-print after each sale.
+- Add Product: the top card is split into Product Image (Camera or Files) and Barcode (Scan), side by side.
+- WhatsApp contact on the Premium screen (01799-453540): "Contact on WhatsApp" opens a chat with the plan and Device ID filled in, and "Send on WhatsApp" sends the activation request directly.
 - Crash report: if the app ever closes unexpectedly, the next launch offers to send the error report to the developer. Nothing is sent automatically, and it contains no business data.
 - Automatic releases: every version tag builds a signed APK, checks its signature and publishes it on GitHub Releases.
 

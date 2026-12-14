@@ -56,7 +56,7 @@ abstract class BaseViewModel : ViewModel() {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    protected fun message(text: String) { _messages.tryEmit(text) }
+    fun message(text: String) { _messages.tryEmit(text) }
 
     protected fun launchSafe(onError: (String) -> Unit = {}, block: suspend CoroutineScope.() -> Unit) =
         viewModelScope.launch {

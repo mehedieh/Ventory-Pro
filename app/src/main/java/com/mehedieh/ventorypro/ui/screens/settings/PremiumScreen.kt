@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Send
@@ -127,6 +128,16 @@ fun PremiumScreen(onBack: () -> Unit, incomingLicense: String?, consumeIncoming:
                 if (vm.license.config.purchaseInstructions.isNotBlank())
                     Text(vm.license.config.purchaseInstructions, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp))
             }
+            VCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                Text("Buy Premium or get help", style = MaterialTheme.typography.titleSmall, color = c.text)
+                Text("Chat with the developer on WhatsApp: ${whatsappDisplay()}", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 2.dp))
+                VButton("Contact on WhatsApp", {
+                    openWhatsApp(ctx, buildString {
+                        append("Hi, I want to buy Ventory Pro Premium.\n\nPlan: (Monthly / Yearly / Lifetime)\nDevice ID: ${vm.license.deviceId}")
+                        vm.request?.let { append("\n\nActivation request:\n$it") }
+                    })
+                }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = Icons.AutoMirrored.Rounded.Chat, height = 46.dp)
+            }
 
             SectionTitle("Step 1 · Enter your activation code")
             VTextField(vm.code, { vm.code = it.uppercase() }, placeholder = "VENT-PRO-XXXX-XXXX-XXXX-XXXX",
@@ -139,9 +150,9 @@ fun PremiumScreen(onBack: () -> Unit, incomingLicense: String?, consumeIncoming:
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         VButton("Copy", { copy(ctx, req) }, Modifier.weight(1f), style = BtnStyle.OUTLINE, icon = Icons.Rounded.ContentCopy, height = 44.dp)
-                        VButton("Send to developer", { shareRequest(ctx, req, vm.license.deviceId) }, Modifier.weight(1.4f), icon = Icons.Rounded.Send, height = 44.dp)
+                        VButton("Send on WhatsApp", { shareRequest(ctx, req, vm.license.deviceId) }, Modifier.weight(1.4f), icon = Icons.Rounded.Send, height = 44.dp)
                     }
-                    Text("Send this to the developer. You'll receive a license key that permanently unlocks Premium on this device — no internet needed after that.",
+                    Text("Send this to the developer on WhatsApp (${whatsappDisplay()}) after paying. You'll receive a license key that permanently unlocks Premium on this device — no internet needed after that.",
                         style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp))
                 }
             }
@@ -164,8 +175,23 @@ private fun copy(ctx: Context, text: String) {
 
 private fun shareRequest(ctx: Context, req: String, device: String) {
     val body = "Ventory Pro activation request\n\n$req\n\nDevice ID: $device"
+    if (openWhatsApp(ctx, body)) return
+    // No WhatsApp or browser: fall back to any app that can send text.
     val contact = BuildConfig.ACTIVATION_CONTACT
     val intent = if (contact.startsWith("mailto:")) Intent(Intent.ACTION_SENDTO, Uri.parse(contact)).putExtra(Intent.EXTRA_SUBJECT, "Ventory Pro activation").putExtra(Intent.EXTRA_TEXT, body)
     else Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body)
-    ctx.startActivity(Intent.createChooser(intent, "Send activation request"))
+    runCatching { ctx.startActivity(Intent.createChooser(intent, "Send activation request")) }
+}
+
+/** Opens a WhatsApp chat with the developer, message pre-filled. Returns false if nothing can open it. */
+private fun openWhatsApp(ctx: Context, message: String): Boolean = runCatching {
+    val url = "https://wa.me/${BuildConfig.SUPPORT_WHATSAPP}?text=" + Uri.encode(message)
+    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+}.isSuccess
+
+/** 8801799453540 -> 01799-453540 for display. */
+private fun whatsappDisplay(): String {
+    val n = BuildConfig.SUPPORT_WHATSAPP
+    val local = if (n.startsWith("880")) "0" + n.removePrefix("880") else "+$n"
+    return if (local.length == 11) local.substring(0, 5) + "-" + local.substring(5) else local
 }

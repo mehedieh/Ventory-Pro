@@ -2,11 +2,11 @@ package com.mehedieh.ventorypro.ui.screens.product
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -131,6 +132,14 @@ class ProductEditViewModel @Inject constructor(
 
     fun removeImage() { imagePath = null }
 
+    /** Uri the camera app should save the photo to. */
+    fun cameraUri(): Uri = images.newCameraUri()
+
+    fun cameraResult(uri: Uri, ok: Boolean) = launchSafe {
+        try { if (ok) { val old = imagePath; imagePath = images.import(uri); if (isNew && old != null) images.delete(old) } }
+        finally { images.clearCameraTemp() }
+    }
+
     fun stepOpening(delta: Int) {
         val cur = Qty.parse(openingQty) ?: 0
         openingQty = Qty.toInput((cur + delta * Qty.ONE).coerceAtLeast(0))
@@ -160,31 +169,62 @@ fun ProductEditScreen(onBack: () -> Unit, onSaved: (Long, Boolean) -> Unit, vm: 
     val symbol = LocalAppSettings.current.currency.symbol
     var more by remember { mutableStateOf(!vm.isNew) }
     LaunchedEffect(vm.saved) { vm.saved?.let { onSaved(it, vm.isNew) } }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::pickImage) }
+    // Files: the system file manager (any folder, Drive, SD card…). Camera: take a new photo.
+    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::pickImage) }
+    var pendingPhoto by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> pendingPhoto?.let { vm.cameraResult(it, ok) }; pendingPhoto = null }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun launchCamera() {
+        val uri = vm.cameraUri(); pendingPhoto = uri
+        runCatching { camera.launch(uri) }.onFailure { pendingPhoto = null; vm.message("No camera app found") }
+    }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchCamera() else vm.message("Camera permission is needed to take a product photo")
+    }
+    val takePhoto = {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) launchCamera()
+        else cameraPermission.launch(android.Manifest.permission.CAMERA)
+    }
+    val chooseFile = { runCatching { files.launch(arrayOf("image/*")) }.onFailure { vm.message("No file manager found") }; Unit }
     val scan = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { vm.barcode = it } }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         SubHeader(if (vm.isNew) "Add Product" else "Edit Product", onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            VCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (vm.imagePath != null) {
-                        ProductThumb(vm.imagePath, size = 120.dp)
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            VButton("Change", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, height = 40.dp, style = com.mehedieh.ventorypro.ui.components.BtnStyle.OUTLINE)
-                            VButton("Remove", vm::removeImage, height = 40.dp, style = com.mehedieh.ventorypro.ui.components.BtnStyle.DANGER_SOFT, icon = Icons.Rounded.Delete)
+            // A: product image (camera / file manager)   B: barcode (scan or type)
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                VCard(Modifier.weight(1f).fillMaxHeight()) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (vm.imagePath != null) ProductThumb(vm.imagePath, size = 64.dp)
+                        else Box(Modifier.size(64.dp).clip(CircleShape).background(V.colors.bg), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.AddPhotoAlternate, null, tint = V.colors.text, modifier = Modifier.size(24.dp))
                         }
-                    } else {
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(V.colors.bg), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.AddPhotoAlternate, null, tint = V.colors.text, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.height(6.dp))
+                        Text("Product Image", style = MaterialTheme.typography.titleSmall, color = V.colors.text)
+                        if (vm.imagePath != null)
+                            Text("Remove", style = MaterialTheme.typography.labelMedium, color = V.colors.danger,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = vm::removeImage).padding(horizontal = 8.dp, vertical = 2.dp))
+                        else Text("Optional", style = MaterialTheme.typography.labelSmall, color = V.colors.faint)
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MiniAction(Icons.Rounded.PhotoCamera, "Camera", takePhoto, Modifier.weight(1f), primary = true)
+                            MiniAction(Icons.Rounded.FolderOpen, "Files", chooseFile, Modifier.weight(1f))
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Text("Upload Product Image", style = MaterialTheme.typography.titleMedium, color = V.colors.text)
-                        Text("Pick from gallery or tap to browse", style = MaterialTheme.typography.bodySmall, color = V.colors.faint)
-                        Spacer(Modifier.height(10.dp))
-                        VButton("Choose File", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                            height = 38.dp, icon = Icons.Rounded.FileUpload)
+                    }
+                }
+                VCard(Modifier.weight(1f).fillMaxHeight()) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(64.dp).clip(CircleShape).background(V.colors.bg), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.QrCodeScanner, null, tint = V.colors.text, modifier = Modifier.size(24.dp))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text("Barcode", style = MaterialTheme.typography.titleSmall, color = V.colors.text)
+                        Text(vm.barcode.ifBlank { "Not added" }, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            color = if (vm.barcode.isBlank()) V.colors.faint else V.colors.text)
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MiniAction(Icons.Rounded.QrCodeScanner, "Scan", { scan.launch(ScanOptions().setPrompt("Scan product barcode").setBeepEnabled(false)) }, Modifier.weight(1f), primary = true)
+                            if (vm.barcode.isNotBlank()) MiniAction(Icons.Rounded.Delete, "Clear", { vm.barcode = "" }, Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -226,5 +266,19 @@ fun ProductEditScreen(onBack: () -> Unit, onSaved: (Long, Boolean) -> Unit, vm: 
             Spacer(Modifier.height(16.dp))
         }
         VButton("Save Product", vm::save, Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding(), loading = vm.saving, enabled = vm.loaded)
+    }
+}
+
+
+/** Compact icon + label button that fits half-width cards. */
+@Composable
+private fun MiniAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false) {
+    val bg = if (primary) V.colors.brand else V.colors.bg
+    val fg = if (primary) V.colors.onBrand else V.colors.text
+    Column(modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
     }
 }

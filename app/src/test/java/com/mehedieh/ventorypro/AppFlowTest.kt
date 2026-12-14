@@ -51,7 +51,7 @@ class AppFlowTest {
         waitForText("No products yet")
         rule.onAllNodesWithText("Add Product").onFirst().performClick()
 
-        waitForText("Upload Product Image")
+        waitForText("Product Image")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("Wireless Bluetooth Headphone")
         rule.onAllNodes(hasSetTextAction())[5].performTextInput("1500") // fields: name, category, sku, qty, supplier, selling price
         rule.onNodeWithText("Add Stock").performClick()

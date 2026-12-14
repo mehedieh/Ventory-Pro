@@ -194,6 +194,7 @@ fun PreferencesScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel(
     val s = LocalAppSettings.current
     var minStock by remember { mutableStateOf(Qty.toInput(s.defaultMinStockMilli)) }
     var tax by remember { mutableStateOf(BigDecimal(s.defaultTaxBp).movePointLeft(2).stripTrailingZeros().toPlainString()) }
+    var footer by remember { mutableStateOf(s.receiptFooter) }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.update { it.copy(lowStockNotifications = granted) }
     }
@@ -213,6 +214,13 @@ fun PreferencesScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel(
                 VTextField(tax, { tax = it; runCatching { BigDecimal(it).movePointRight(2).intValueExact() }.getOrNull()?.takeIf { bp -> bp in 0..10000 }
                     ?.let { bp -> vm.update { s2 -> s2.copy(defaultTaxBp = bp) } } }, Modifier.weight(1f), label = "Default tax %", keyboard = KeyboardType.Decimal)
             }
+            SectionTitle("Receipt printing (POS)")
+            SelectField("Receipt paper width", listOf(58, 80), if (s.receiptWidthMm >= 80) 80 else 58,
+                { if (it == 58) "58 mm (2 inch, small printers)" else "80 mm (3 inch)" }, { w -> vm.update { it.copy(receiptWidthMm = w) } })
+            VTextField(footer, { footer = it.take(120); vm.update { s2 -> s2.copy(receiptFooter = footer) } }, Modifier.padding(top = 8.dp), label = "Receipt footer message")
+            Toggle("Print receipt after each sale", "Open the print dialog with a POS receipt as soon as a sale is saved", s.autoPrintReceipt) { v -> vm.update { it.copy(autoPrintReceipt = v) } }
+            Text("Works with any Android print service. For Bluetooth thermal printers, install a print service app such as RawBT, then pick your printer in the print dialog. Business name, address and phone on the receipt come from Business profile.",
+                style = MaterialTheme.typography.bodySmall, color = V.colors.muted, modifier = Modifier.padding(top = 4.dp))
             SectionTitle("Notifications")
             Toggle("Low-stock alerts", "Notify when products run low or out of stock", s.lowStockNotifications) { v ->
                 if (v && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)

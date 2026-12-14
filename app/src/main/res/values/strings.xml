@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Ventory Pro</string>
+    <string name="low_stock_channel">Stock alerts</string>
+</resources>

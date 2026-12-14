@@ -1,0 +1,22 @@
+*.iml
+.gradle/
+/local.properties
+.idea/
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+# Signing material — never commit
+*.jks
+*.keystore
+keystore.properties
+# Licensing secrets — never commit (plaintext codes, private keys, live registry)
+licensing/private/
+licensing/activation_codes.csv
+licensing/activation_codes.json
+*.pem
+*_private_key*

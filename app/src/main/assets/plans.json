@@ -1,0 +1,11 @@
+{
+  "freeMaxProducts": 50,
+  "freeFeatures": ["CSV_EXPORT"],
+  "subscriptionGraceDays": 3,
+  "plans": [
+    { "id": "MONTHLY", "title": "Monthly Premium", "price": "৳199", "period": "per month", "description": "All premium features, renew monthly." },
+    { "id": "YEARLY", "title": "Yearly Premium", "price": "৳1,499", "period": "per year", "description": "Save 37% compared to monthly." },
+    { "id": "LIFETIME", "title": "Lifetime Premium", "price": "৳2,999", "period": "one-time", "description": "Permanent activation code for this device." }
+  ],
+  "purchaseInstructions": "Pay via bKash/Nagad and message the developer with your Activation Request. You will receive a license key to paste below."
+}

@@ -3,6 +3,7 @@ name: Release
 # Publishes a GitHub Release with the signed APK.
 #   • Push a tag:        git tag v1.2.0 && git push origin v1.2.0
 #   • Or from the phone: Actions → Release → Run workflow → enter 1.2.0
+#   • Or create a release with a new tag (e.g. v1.2.0) on GitHub: the APK is attached automatically
 on:
   push:
     tags: ['v*']
@@ -139,8 +140,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" "dist/VentoryPro-${VERSION_NAME}.apk" \
-            --target "$GITHUB_SHA" \
-            --title "Ventory Pro ${VERSION_NAME}" \
-            --notes-file dist/notes.md \
-            --latest
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Release was created on GitHub (website/app) together with the tag: attach the APK and notes.
+            gh release upload "$TAG" "dist/VentoryPro-${VERSION_NAME}.apk" --clobber
+            gh release edit "$TAG" --title "Ventory Pro ${VERSION_NAME}" --notes-file dist/notes.md --draft=false --latest
+          else
+            gh release create "$TAG" "dist/VentoryPro-${VERSION_NAME}.apk" \
+              --target "$GITHUB_SHA" \
+              --title "Ventory Pro ${VERSION_NAME}" \
+              --notes-file dist/notes.md \
+              --latest
+          fi

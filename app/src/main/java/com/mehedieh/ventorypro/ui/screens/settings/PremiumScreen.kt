@@ -133,7 +133,7 @@ fun PremiumScreen(onBack: () -> Unit, incomingLicense: String?, consumeIncoming:
                 Text("Chat with the developer on WhatsApp: ${whatsappDisplay()}", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 2.dp))
                 VButton("Contact on WhatsApp", {
                     openWhatsApp(ctx, buildString {
-                        append("Hi, I want to buy Ventory Pro Premium.\n\nPlan: (Monthly / Yearly / Lifetime)\nDevice ID: ${vm.license.deviceId}")
+                        append("Hi, I want to buy Ventory Pro Premium.\n\nPlan: (Monthly / Yearly / Lifetime)\nPaid by bKash, TrxID: \nDevice ID: ${vm.license.deviceId}")
                         vm.request?.let { append("\n\nActivation request:\n$it") }
                     })
                 }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = Icons.AutoMirrored.Rounded.Chat, height = 46.dp)

@@ -7,5 +7,5 @@
     { "id": "YEARLY", "title": "Yearly Premium", "price": "৳1,499", "period": "per year", "description": "Save 37% compared to monthly." },
     { "id": "LIFETIME", "title": "Lifetime Premium", "price": "৳2,999", "period": "one-time", "description": "Permanent activation code for this device." }
   ],
-  "purchaseInstructions": "Pay via bKash or Nagad, then send your Activation Request to the developer on WhatsApp (01799-453540). You will receive a license key to paste below."
+  "purchaseInstructions": "Pay via bKash only, then send your Activation Request to the developer on WhatsApp (01799-453540). You will receive a license key to paste below."
 }

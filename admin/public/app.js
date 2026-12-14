@@ -197,6 +197,31 @@ async function loadCodes() {
   } catch (e) { list.append(el('p', 'muted', e.message)); }
 }
 
+/* ---------------- create codes ---------------- */
+let newText = '';
+async function createCodes(n) {
+  if (!Number.isInteger(n) || n < 1 || n > 500) { toast('Enter a number from 1 to 500'); return null; }
+  if (!confirm(`Create ${n} new activation code${n > 1 ? 's' : ''}?`)) return null;
+  const r = await api('generate', { count: n });
+  refreshStats();
+  return r;
+}
+$('newBtn').onclick = async () => {
+  $('newBtn').disabled = true;
+  try {
+    const r = await createCodes(Number($('newCount').value));
+    if (!r) return;
+    newText = r.codes.map((c) => `${c.keyId}  ${c.code}`).join('\n');
+    $('newList').textContent = newText;
+    $('newOut').classList.remove('hidden');
+    toast(`Created ${r.generated} codes`);
+    loadCodes();
+  } catch (e) { toast(e.message); }
+  finally { $('newBtn').disabled = false; }
+};
+$('newCopy').onclick = () => copy(newText, 'All codes copied');
+$('newShare').onclick = () => share(newText);
+
 /* ---------------- tools ---------------- */
 $('verifyBtn').onclick = async () => {
   const out = $('verifyOut'); out.textContent = '';
@@ -209,10 +234,10 @@ $('verifyBtn').onclick = async () => {
   } catch (e) { const n = el('div'); note(n, 'bad', e.message); out.append(n); }
 };
 $('genBtn').onclick = async () => {
-  const n = Number($('genCount').value);
-  if (!confirm(`Generate ${n} new activation codes?`)) return;
-  try { const r = await api('generate', { count: n }); toast(`Created VPK-${String(r.from).padStart(4, '0')} to VPK-${String(r.to).padStart(4, '0')}`); refreshStats(); }
-  catch (e) { toast(e.message); }
+  try {
+    const r = await createCodes(Number($('genCount').value));
+    if (r) toast(`Created ${r.codes[0].keyId} to ${r.codes[r.codes.length - 1].keyId}. See the Codes tab.`);
+  } catch (e) { toast(e.message); }
 };
 async function loadTools() {
   try { $('pubKey').textContent = (await api('publickey')).publicKey; } catch { /* */ }

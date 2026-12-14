@@ -92,6 +92,16 @@
 
     <!-- Codes -->
     <div id="tab-codes" class="hidden">
+      <h2>Create new codes</h2>
+      <div class="card">
+        <label for="newCount">How many?</label>
+        <div class="row"><input id="newCount" type="number" min="1" max="500" value="10"><button id="newBtn">Create codes</button></div>
+        <p class="muted">Lifetime activation codes. They work with the app you already shipped; no update needed.</p>
+        <div id="newOut" class="hidden">
+          <div class="keybox mono" id="newList" style="white-space:pre-line"></div>
+          <div class="row"><button class="soft" id="newCopy">Copy all</button><button id="newShare">Share</button></div>
+        </div>
+      </div>
       <h2>Activation codes</h2>
       <div class="chips" id="codeFilter">
         <button data-s="UNUSED" class="on">Unused</button><button data-s="REDEEMED">Activated</button><button data-s="REVOKED">Revoked</button><button data-s="ALL">All</button>

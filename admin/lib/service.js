@@ -107,7 +107,7 @@ export async function generateCodes(count) {
   }
   await db().insertCodes(rows);
   await db().logEvent({ action: 'GENERATE', detail: { count: n, from: start + 1 } });
-  return { generated: n, from: start + 1, to: start + n };
+  return { generated: n, from: start + 1, to: start + n, codes: rows.map((r) => ({ keyId: r.key_id, code: r.code })) };
 }
 
 export function publicKey() { return publicKeyB64(key()); }

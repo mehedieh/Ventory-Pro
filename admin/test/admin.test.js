@@ -106,6 +106,8 @@ test('subscriptions, assignment and generation', async () => {
   await assert.rejects(svc.assignNext('y'), /No unused/);
   const g = await svc.generateCodes(3);
   assert.deepEqual([g.from, g.to], [3, 5]);
+  assert.deepEqual(g.codes.map((c) => c.keyId), ['VPK-0003', 'VPK-0004', 'VPK-0005']);
+  g.codes.forEach((c) => assert.equal(L.normalizeCode(c.code), c.code));
   assert.equal(new Set(db.rows.map((r) => r.code)).size, 5);
 });
 

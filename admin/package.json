@@ -1,0 +1,12 @@
+{
+  "name": "ventory-pro-admin",
+  "private": true,
+  "type": "module",
+  "description": "Private license admin for Ventory Pro (Vercel + Supabase)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

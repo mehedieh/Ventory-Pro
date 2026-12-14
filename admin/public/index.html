@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#A594F2">
+<title>Ventory Pro · License Admin</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <!-- Login -->
+  <section id="login" class="hidden">
+    <h1>Ventory Pro Admin</h1>
+    <p class="muted">Private license manager. Sign in with your admin password.</p>
+    <div class="card">
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password">
+      <button id="loginBtn" class="full" style="margin-top:14px">Sign in</button>
+      <div id="loginErr" class="note bad hidden"></div>
+    </div>
+  </section>
+
+  <!-- App -->
+  <section id="app" class="hidden">
+    <h1>License Admin</h1>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><b id="sUnused">–</b><span class="muted">Unused codes</span></div>
+      <div class="stat"><b id="sRedeemed">–</b><span class="muted">Activated</span></div>
+      <div class="stat"><b id="sSubs">–</b><span class="muted">Active subs</span></div>
+    </div>
+
+    <!-- Activate -->
+    <div id="tab-activate">
+      <h2>1 · Give a code to a buyer</h2>
+      <div class="card">
+        <label for="buyer">Buyer name / phone (for your records)</label>
+        <input id="buyer" placeholder="e.g. Rahim, 017XXXXXXXX">
+        <button id="giveBtn" class="full" style="margin-top:12px">Get next unused code</button>
+        <div id="giveOut" class="hidden">
+          <div class="keybox mono" id="giveCode"></div>
+          <div class="row"><button class="soft" id="giveCopy">Copy message</button><button id="giveShare">Share</button></div>
+        </div>
+      </div>
+
+      <h2>2 · Activate from customer's request</h2>
+      <div class="card">
+        <label for="req">Paste the activation request (VPR1…)</label>
+        <textarea id="req" class="mono" placeholder="VPR1.XXXX-XXXX-XXXX-XXXX.DEVICEID.X"></textarea>
+        <button id="pasteReq" class="soft full" style="margin-top:8px">Paste from clipboard</button>
+        <div id="preview" class="hidden"></div>
+        <label for="licensee">Customer / shop name (shown in their app)</label>
+        <input id="licensee" placeholder="Optional">
+        <div id="transferRow" class="check hidden"><input type="checkbox" id="transfer"><label for="transfer" style="margin:0">Move to new phone (same customer, confirmed)</label></div>
+        <button id="redeemBtn" class="full" style="margin-top:14px" disabled>Create license key</button>
+      </div>
+    </div>
+
+    <!-- Subscriptions -->
+    <div id="tab-subs" class="hidden">
+      <h2>Issue subscription</h2>
+      <div class="card">
+        <label for="dev">Customer's Device ID (16 symbols, on their Premium screen)</label>
+        <input id="dev" class="mono" maxlength="16" placeholder="7R5HGUPEL9B3WPN3">
+        <div class="row">
+          <div><label for="plan">Plan</label><select id="plan"><option value="MONTHLY">Monthly (31 days)</option><option value="YEARLY">Yearly (366 days)</option></select></div>
+          <div><label for="days">Custom days</label><input id="days" type="number" min="1" max="3700" placeholder="Default"></div>
+        </div>
+        <label for="subName">Customer / shop name</label>
+        <input id="subName" placeholder="Optional">
+        <button id="issueBtn" class="full" style="margin-top:14px">Create subscription key</button>
+      </div>
+      <h2>Recent subscriptions</h2>
+      <div id="subList"></div>
+    </div>
+
+    <!-- Result (shared) -->
+    <div id="result" class="card brandcard hidden">
+      <b id="resTitle">License key ready</b>
+      <div class="muted" id="resSub" style="color:inherit;opacity:.85"></div>
+      <div class="keybox mono" id="resKey" style="color:var(--text)"></div>
+      <div class="row">
+        <button class="soft" id="copyMsg">Copy message</button>
+        <button class="soft" id="copyKey">Copy key only</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="soft" id="waBtn">WhatsApp</button>
+        <button class="soft" id="shareBtn">Share…</button>
+      </div>
+    </div>
+
+    <!-- Codes -->
+    <div id="tab-codes" class="hidden">
+      <h2>Activation codes</h2>
+      <div class="chips" id="codeFilter">
+        <button data-s="UNUSED" class="on">Unused</button><button data-s="REDEEMED">Activated</button><button data-s="REVOKED">Revoked</button><button data-s="ALL">All</button>
+      </div>
+      <input id="codeQ" placeholder="Search code, VPK-…, device, name" style="margin-top:8px">
+      <div id="codeList"></div>
+    </div>
+
+    <!-- Tools -->
+    <div id="tab-tools" class="hidden">
+      <h2>Check a license key</h2>
+      <div class="card">
+        <textarea id="verifyIn" class="mono" placeholder="VPL1.…"></textarea>
+        <button id="verifyBtn" class="full" style="margin-top:8px">Verify</button>
+        <div id="verifyOut"></div>
+      </div>
+      <h2>Generate more codes</h2>
+      <div class="card">
+        <div class="row"><input id="genCount" type="number" min="1" max="500" value="50"><button id="genBtn">Generate</button></div>
+        <p class="muted">New codes continue the numbering (VPK-0101…). They work with the existing app; no update needed.</p>
+      </div>
+      <h2>Recent activity</h2>
+      <div id="events"></div>
+      <h2>Signing key</h2>
+      <div class="card"><div class="muted">Public key (must match <span class="mono">licensing/license_public_key.txt</span> in the app)</div><div class="keybox mono" id="pubKey"></div></div>
+      <button id="logoutBtn" class="danger full" style="margin-top:12px">Sign out</button>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs hidden" id="tabs">
+  <button data-t="activate" class="on">Activate</button>
+  <button data-t="subs">Subscriptions</button>
+  <button data-t="codes">Codes</button>
+  <button data-t="tools">Tools</button>
+</nav>
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

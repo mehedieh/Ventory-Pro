@@ -56,7 +56,11 @@ If you later want instant self-service activation, deploy a small HTTPS endpoint
 * Subscription expiry relies on the device clock (with rollback protection), not a server.
 * Google Play Billing is not used (the app is distributed as an APK). If you publish on Play, add a `BillingClient` that, on a verified purchase, obtains a signed license key from your backend.
 
-## Developer tools
+## Admin page (recommended)
+
+The `admin/` folder is a private web page (Vercel + Supabase) that does everything below from your phone: give codes, redeem `VPR1` requests, issue subscriptions, verify keys. See [admin/README.md](admin/README.md). Once you use it, Supabase is the source of truth for redemptions.
+
+## Developer tools (command line)
 
 Requires Python 3.9+ and `pip install cryptography`.
 
